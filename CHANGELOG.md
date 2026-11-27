@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- **Model labels keep the provider namespace.** A model ID such as `opencode-go/deepseek-v4.1-flash` or `agy/gemini-4-neon-high` was censored to `model="unknown"` because the shared label sanitizer treats any `/` as a file path. The `model` label now keeps that separator; absolute paths, Windows paths, URLs and token-shaped values are still dropped. Metric names and all other labels are unchanged.
+
 ## 0.2.4 — 2026-11-12
 
 - Package the native platform library when running `make package` without target overrides.
