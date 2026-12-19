@@ -3,6 +3,7 @@
 ## Unreleased
 
 - **Codex quota windows are named by duration rather than slot.** `primary_window` was always exported as `window="five_hour"`, even when the account only had a weekly window. The parser now reads the window's explicit `limit_window_seconds` (`five_hour`, `daily`, `seven_day`, `monthly`, or `annual`), keeps duration-neutral `primary` / `secondary` labels when the duration is absent or unrecognized, and preserves the used, remaining, and reset samples. Metric names are unchanged.
+- **Model labels keep the provider namespace.** A model ID such as `opencode-go/deepseek-v4.1-flash` or `agy/gemini-4-neon-high` was censored to `model="unknown"` because the shared label sanitizer treated any `/` as a file path. Path detection now rejects only real path shapes: a leading `/` or `~/`, a backslash, `://`, or more than one separator. A single interior `/` therefore survives in the `model` label, while the other labels keep turning it into `_` through their character whitelist. Absolute paths and token-shaped values are still dropped. Metric names are unchanged.
 
 ## 0.2.4 — 2026-11-12
 
