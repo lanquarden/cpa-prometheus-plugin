@@ -91,7 +91,7 @@ Quota, default interval 5 minutes:
 
 Window ids:
 
-- Codex: `five_hour`, `seven_day`. Reset credits from `/wham/usage` `rate_limit_reset_credits` plus `GET /wham/rate-limit-reset-credits`.
+- Codex: `five_hour`, `daily`, `seven_day`, `monthly`, or `annual` from each window's explicit `limit_window_seconds`; duration-neutral `primary` / `secondary` when the duration is absent or unrecognized (a Pro account can send only a weekly window as `primary_window`). Reset credits from `/wham/usage` `rate_limit_reset_credits` plus `GET /wham/rate-limit-reset-credits`.
 - Claude: `five_hour`, `seven_day` when a Claude cred exists
 - Kimi: `five_hour` / `weekly` when a Kimi cred exists
 - Antigravity: `gemini_weekly`, `claude_gpt_weekly` (per-model rows from `fetchAvailableModels` are folded into those two)

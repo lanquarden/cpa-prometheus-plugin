@@ -219,9 +219,6 @@ func TestApplyQuotaHasWindowOneWhenWindowsPresent(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if strings.Contains(text, `window="primary"`) || strings.Contains(text, `window="secondary"`) {
-		t.Fatalf("legacy Codex window labels in exposition:\n%s", text)
-	}
 	if !strings.Contains(text, `window="five_hour"`) {
 		t.Fatalf("missing five_hour:\n%s", text)
 	}
