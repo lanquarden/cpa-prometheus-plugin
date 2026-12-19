@@ -148,7 +148,7 @@ func parseCodex(payload map[string]any) []Window {
 	if rate == nil {
 		rate = payload
 	}
-	for _, item := range []struct{ id, key string }{{"five_hour", "primary_window"}, {"seven_day", "secondary_window"}} {
+	for _, item := range []struct{ id, key string }{{"primary", "primary_window"}, {"secondary", "secondary_window"}} {
 		w, _ := rate[item.key].(map[string]any)
 		if w == nil {
 			continue
@@ -157,9 +157,40 @@ func parseCodex(payload map[string]any) []Window {
 		if used == 0 {
 			used = ratio(w["used_ratio"])
 		}
-		out = append(out, Window{ID: item.id, UsedRatio: used, RemainingRatio: inverse(used), ResetUnix: unixTime(firstValue(w["reset_at"], w["resets_at"], w["reset_after"]))})
+		out = append(out, Window{ID: codexWindowID(item.id, w), UsedRatio: used, RemainingRatio: inverse(used), ResetUnix: unixTime(firstValue(w["reset_at"], w["resets_at"], w["reset_after"]))})
 	}
 	return out
+}
+
+// codexWindowID names a Codex window from its explicit duration. The backend
+// can send the weekly window as primary_window, so the slot name is only a
+// fallback when the duration is absent or unrecognized.
+func codexWindowID(slot string, window map[string]any) string {
+	seconds := floatNumber(window["limit_window_seconds"])
+	if seconds <= 0 {
+		return slot
+	}
+	minutes := seconds / 60
+	switch {
+	case approxDuration(minutes, 5*60):
+		return "five_hour"
+	case approxDuration(minutes, 24*60):
+		return "daily"
+	case approxDuration(minutes, 7*24*60):
+		return "seven_day"
+	case approxDuration(minutes, 30*24*60):
+		return "monthly"
+	case approxDuration(minutes, 365*24*60):
+		return "annual"
+	default:
+		return slot
+	}
+}
+
+// approxDuration matches Codex's own window buckets, which allow 5% slack for
+// the minutes-rounded values in response headers.
+func approxDuration(minutes, expected float64) bool {
+	return minutes >= expected*0.95 && minutes <= expected*1.05
 }
 
 func parseAntigravity(payload map[string]any) []Window {

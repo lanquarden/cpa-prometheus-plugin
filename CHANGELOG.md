@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- **Codex quota windows are named by duration rather than slot.** `primary_window` was always exported as `window="five_hour"`, even when the account only had a weekly window. The parser now reads the window's explicit `limit_window_seconds` (`five_hour`, `daily`, `seven_day`, `monthly`, or `annual`), keeps duration-neutral `primary` / `secondary` labels when the duration is absent or unrecognized, and preserves the used, remaining, and reset samples. Metric names are unchanged.
+
 ## 0.2.4 — 2026-11-12
 
 - Package the native platform library when running `make package` without target overrides.

@@ -1,6 +1,7 @@
 package quota
 
 import (
+	"fmt"
 	"math"
 	"testing"
 	"time"
@@ -26,23 +27,61 @@ func TestParseCodexUsedPercent(t *testing.T) {
 	if len(got) != 2 {
 		t.Fatalf("len=%d %#v", len(got), got)
 	}
-	if got[0].ID != "five_hour" || got[0].UsedRatio != 0.4 || got[0].RemainingRatio != 0.6 {
-		t.Fatalf("five_hour = %#v", got[0])
+	if got[0].ID != "primary" || got[0].UsedRatio != 0.4 || got[0].RemainingRatio != 0.6 || got[0].ResetUnix != 1700000400 {
+		t.Fatalf("primary = %#v", got[0])
 	}
-	if got[1].ID != "seven_day" || got[1].UsedRatio != 0.1 || got[1].RemainingRatio != 0.9 {
-		t.Fatalf("seven_day = %#v", got[1])
+	if got[1].ID != "secondary" || got[1].UsedRatio != 0.1 || got[1].RemainingRatio != 0.9 || got[1].ResetUnix != 1700000800 {
+		t.Fatalf("secondary = %#v", got[1])
 	}
 }
 
-func TestParseCodexAliasesPrimarySecondaryToFiveHourSevenDay(t *testing.T) {
-	body := []byte(`{"rate_limit":{"primary_window":{"used_percent":100},"secondary_window":{"used_percent":0}}}`)
+// HOO-7 and SCR-110: a Codex Pro account can send only a weekly window in
+// primary_window; it must not be labelled five_hour.
+func TestParseCodexUsesExplicitWindowDuration(t *testing.T) {
+	body := []byte(`{"plan_type":"pro","rate_limit":{"primary_window":{"used_percent":49,"limit_window_seconds":604800,"reset_after_seconds":155809,"reset_at":1790426679},"secondary_window":null}}`)
 	got := ParseWindows("codex", body)
-	ids := windowIDs(got)
-	if contains(ids, "primary") || contains(ids, "secondary") {
-		t.Fatalf("legacy Codex window ids leaked: %#v", got)
+	if len(got) != 1 {
+		t.Fatalf("len=%d %#v", len(got), got)
 	}
-	if !contains(ids, "five_hour") || !contains(ids, "seven_day") {
-		t.Fatalf("want five_hour and seven_day, got %#v", got)
+	if got[0].ID != "seven_day" || math.Abs(got[0].UsedRatio-0.49) > 1e-9 || math.Abs(got[0].RemainingRatio-0.51) > 1e-9 || got[0].ResetUnix != 1790426679 {
+		t.Fatalf("weekly primary = %#v", got[0])
+	}
+}
+
+func TestParseCodexMapsExplicitDurationBuckets(t *testing.T) {
+	cases := []struct {
+		seconds int
+		want    string
+	}{
+		{18000, "five_hour"},
+		{86400, "daily"},
+		{604800, "seven_day"},
+		{2592000, "monthly"},
+		{31536000, "annual"},
+	}
+	for _, tc := range cases {
+		body := []byte(fmt.Sprintf(`{"rate_limit":{"primary_window":{"used_percent":20,"limit_window_seconds":%d,"reset_at":1700000000}}}`, tc.seconds))
+		got := ParseWindows("codex", body)
+		if len(got) != 1 || got[0].ID != tc.want {
+			t.Fatalf("%ds: got %#v, want %s", tc.seconds, got, tc.want)
+		}
+		if got[0].UsedRatio != 0.2 || got[0].RemainingRatio != 0.8 || got[0].ResetUnix != 1700000000 {
+			t.Fatalf("%ds values: %#v", tc.seconds, got[0])
+		}
+	}
+}
+
+func TestParseCodexKeepsNeutralSlotWhenDurationAbsentOrUnrecognized(t *testing.T) {
+	body := []byte(`{"rate_limit":{"primary_window":{"used_percent":40,"reset_at":1700000400},"secondary_window":{"used_percent":10,"limit_window_seconds":3600,"reset_at":1700000800}}}`)
+	got := ParseWindows("codex", body)
+	if len(got) != 2 {
+		t.Fatalf("len=%d %#v", len(got), got)
+	}
+	if got[0].ID != "primary" || got[0].UsedRatio != 0.4 || got[0].RemainingRatio != 0.6 || got[0].ResetUnix != 1700000400 {
+		t.Fatalf("primary = %#v", got[0])
+	}
+	if got[1].ID != "secondary" || got[1].UsedRatio != 0.1 || got[1].RemainingRatio != 0.9 || got[1].ResetUnix != 1700000800 {
+		t.Fatalf("secondary = %#v", got[1])
 	}
 }
 
