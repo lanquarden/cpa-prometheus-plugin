@@ -161,7 +161,7 @@ Build `c-shared` on GitHub Actions (`release.yml`). Qemu linux/amd64 on a Mac ha
 
 ```bash
 go test ./...
-make VERSION=0.2.4 package
+make VERSION=0.2.5 package
 ```
 
 `package` first builds the native library with the version embedded, then creates
